@@ -12,6 +12,7 @@ import type { BookerEvent, Slots } from "@calcom/features/bookings/types";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { localStorage } from "@calcom/lib/webstorage";
 import classNames from "@calcom/ui/classNames";
+import { InfoBadge } from "@calcom/ui/components/badge";
 import { Button } from "@calcom/ui/components/button";
 import { SkeletonText } from "@calcom/ui/components/skeleton";
 import { CalendarX2Icon } from "@coss/ui/icons";
@@ -29,6 +30,9 @@ type TOnTimeSelect = (
   seatsPerTimeSlot?: number | null,
   bookingUid?: string
 ) => void;
+
+const BUSINESS_HOURS_START = 9;
+const BUSINESS_HOURS_END = 18;
 
 type TOnTentativeTimeSelect = ({
   time,
@@ -114,6 +118,8 @@ const SlotItem = ({
   const layout = useBookerStoreContext((state) => state.layout);
   const hasTimeSlots = !!seatsPerTimeSlot;
   const computedDateWithUsersTimezone = dayjs.utc(slot.time).tz(timezone);
+  const slotHour = computedDateWithUsersTimezone.hour();
+  const isOutsideBusinessHours = slotHour < BUSINESS_HOURS_START || slotHour >= BUSINESS_HOURS_END;
 
   const bookingFull = !!(hasTimeSlots && slot.attendees && slot.attendees >= seatsPerTimeSlot);
   const isHalfFull = slot.attendees && seatsPerTimeSlot && slot.attendees / seatsPerTimeSlot >= 0.5;
@@ -181,6 +187,7 @@ const SlotItem = ({
               />
             )}
             {computedDateWithUsersTimezone.format(timeFormat)}
+            {isOutsideBusinessHours && <InfoBadge content={t("outside_business_hours")} />}
           </div>
           {bookingFull && <p className="text-sm">{t("booking_full")}</p>}
           {hasTimeSlots && !bookingFull && (
